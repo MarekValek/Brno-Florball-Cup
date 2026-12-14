@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Můj výkaz & Správa odměn | BFC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bfcRed: '#E31B23',
+                        bfcDark: '#121316',
+                        bfcCard: '#1C1E22',
+                        bfcBorder: '#2E3238'
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-bfcDark text-gray-100 min-h-screen flex flex-col font-sans antialiased pb-20">
+
+    <!-- Horní lišta -->
+    <header class="bg-bfcCard/95 border-b border-bfcBorder px-5 py-4 flex items-center justify-between sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center space-x-3">
+            <button onclick="toggleRoleView()" id="role-switch-btn" class="px-3 py-1.5 rounded-xl bg-bfcDark border border-bfcBorder hover:border-bfcRed text-[11px] font-bold text-gray-200 transition flex items-center space-x-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-bfcRed"></i>
+                <span id="role-label">Režim: Můj profil</span>
+            </button>
+            <h1 class="text-base sm:text-lg font-black text-white tracking-wide">Můj výkaz</h1>
+        </div>
+
+        <div class="flex items-center space-x-2 text-xs text-gray-400">
+            <span id="active-user-email" class="hidden sm:inline font-mono text-[11px] text-gray-400">valek.mara@gmail.com</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6 w-full space-y-5 flex-grow">
+
+        <!-- Přepínač uživatele (hodí se pro testování i pro admina) -->
+        <div class="bg-bfcCard border border-bfcBorder rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-bfcRed">Aktivní účet</span>
+                <p id="profile-name" class="text-sm font-black text-white">Marek Válek</p>
+            </div>
+            <select id="user-select" onchange="changeActiveUser()" class="px-3.5 py-2 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                <option value="marek">Marek Válek (valek.mara@gmail.com)</option>
+                <option value="martin">Martin Dvořák (rozhodci@bfc.cz)</option>
+                <option value="tereza">Tereza Nováková (poradatel@bfc.cz)</option>
+            </select>
+        </div>
+
+        <!-- Výběr měsíce (po vzoru výkazu) -->
+        <div class="flex items-center justify-between gap-3">
+            <button onclick="changeMonth(-1)" class="w-11 h-11 rounded-2xl bg-bfcCard border border-bfcBorder hover:border-bfcRed flex items-center justify-center text-gray-300 hover:text-white transition">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div id="month-label" class="text-base font-black text-white tracking-wide">Prosinec 2026</div>
+            <button onclick="changeMonth(1)" class="w-11 h-11 rounded-2xl bg-bfcCard border border-bfcBorder hover:border-bfcRed flex items-center justify-center text-gray-300 hover:text-white transition">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Karta Odměna + Přesun do dalšího měsíce -->
+        <div class="bg-bfcCard border border-bfcBorder rounded-3xl p-5 space-y-4 shadow-xl">
+            <div class="space-y-1">
+                <p class="text-xs font-medium text-gray-400">Odměna</p>
+                <p id="odmena-castka" class="text-3xl font-black text-emerald-400">0 Kč</p>
+            </div>
+            <div class="border-t border-bfcBorder pt-3 flex items-center justify-between text-xs">
+                <span class="text-gray-400">Přesun do dalšího měsíce:</span>
+                <span id="presun-castka" class="font-bold text-gray-200">35 Kč</span>
+            </div>
+        </div>
+
+        <!-- Karta Stav výkazu -->
+        <div class="bg-bfcCard border border-bfcBorder rounded-3xl p-5 space-y-2 shadow-xl">
+            <p class="text-xs font-medium text-gray-400">Stav výkazu</p>
+            <div class="flex items-center space-x-2.5 text-sm font-bold text-white">
+                <i data-lucide="user-check" class="w-4 h-4 text-bfcRed"></i>
+                <span id="stav-vykazu">Rozpracováno</span>
+            </div>
+        </div>
+
+        <!-- ADMIN PANEL: Připisování částek a záznamů -->
+        <div id="admin-panel" class="hidden bg-bfcCard border border-bfcRed/50 rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-bfcBorder pb-3">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-bfcRed bg-bfcRed/10 px-2.5 py-0.5 rounded-full border border-bfcRed/30">Admin nástroj</span>
+                    <h2 class="text-base font-black text-white mt-1">Připsat částku / záznam do výkazu</h2>
+                </div>
+            </div>
+
+            <form onsubmit="addAdminRecord(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Den / Datum</label>
+                        <input type="text" id="rec-den" placeholder="např. ne 13. 12." required class="w-full px-3.5 py-2.5 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Částka (Kč)</label>
+                        <input type="number" id="rec-castka" placeholder="např. 450" required class="w-full px-3.5 py-2.5 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Činnost</label>
+                        <input type="text" id="rec-cinnost" placeholder="např. Odpískaný zápas / Pořadatel" required class="w-full px-3.5 py-2.5 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Stav výkazu</label>
+                        <select id="rec-stav" onchange="updateStatusOnly()" class="w-full px-3.5 py-2.5 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                            <option value="Rozpracováno">Rozpracováno</option>
+                            <option value="Ke schválení">Ke schválení</option>
+                            <option value="Schváleno k platbě">Schváleno k platbě</option>
+                            <option value="Vyplaceno">Vyplaceno</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Popis</label>
+                    <input type="text" id="rec-popis" placeholder="Podrobnosti k záznamu, hala, kategorie..." required class="w-full px-3.5 py-2.5 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Přesun do dalšího měsíce (Kč)</label>
+                        <input type="number" id="rec-presun" value="35" class="w-full px-3.5 py-2.5 bg-bfcDark border border-bfcBorder rounded-xl text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-bfcRed hover:bg-red-700 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-bfcRed/20 flex items-center justify-center space-x-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Připsat do výkazu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Karta Záznamy -->
+        <div class="bg-bfcCard border border-bfcBorder rounded-3xl p-5 space-y-4 shadow-xl">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-bfcDark border border-bfcBorder flex items-center justify-center text-bfcRed">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-black text-white">Záznamy</h2>
+                    <p id="records-count" class="text-xs text-gray-400">1 záznam</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-bfcBorder text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            <th class="py-2.5 pr-3">Den</th>
+                            <th class="py-2.5 px-3">Činnost</th>
+                            <th class="py-2.5 px-3">Popis</th>
+                            <th class="py-2.5 pl-3 text-right">Částka</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-tbody" class="divide-y divide-bfcBorder/60 text-xs">
+                        <!-- Generuje se dynamicky -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Spodní lišta (po vzoru rozcestníku) -->
+    <nav class="fixed bottom-0 inset-x-0 bg-bfcCard/95 border-t border-bfcBorder backdrop-blur-md z-30">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 text-center py-2 text-[11px] font-semibold">
+            <a href="../index.html" class="flex flex-col items-center py-1 text-gray-400 hover:text-white transition">
+                <i data-lucide="home" class="w-4 h-4 mb-1"></i>
+                <span>Rozcestník</span>
+            </a>
+            <a href="poradani.html" class="flex flex-col items-center py-1 text-gray-400 hover:text-white transition">
+                <i data-lucide="calendar-check" class="w-4 h-4 mb-1"></i>
+                <span>Pořádání</span>
+            </a>
+            <a href="#" class="flex flex-col items-center py-1 text-gray-400 hover:text-white transition">
+                <i data-lucide="timer" class="w-4 h-4 mb-1"></i>
+                <span>Časomíra</span>
+            </a>
+            <a href="#" class="flex flex-col items-center py-1 text-bfcRed font-bold">
+                <i data-lucide="clipboard-list" class="w-4 h-4 mb-1"></i>
+                <span>Můj výkaz</span>
+            </a>
+        </div>
+    </nav>
+
+    <script>
+        const STORAGE_KEY = 'bfc_profil_vykazy_v1';
+        const months = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+
+        const usersMeta = {
+            marek: { name: 'Marek Válek', email: 'valek.mara@gmail.com' },
+            martin: { name: 'Martin Dvořák', email: 'rozhodci@bfc.cz' },
+            tereza: { name: 'Tereza Nováková', email: 'poradatel@bfc.cz' }
+        };
+
+        let currentUserKey = 'marek';
+        let currentYear = 2026;
+        let currentMonthIndex = 11; // Prosinec
+        let isAdminMode = false;
+
+        function getPeriodKey() {
+            return `${currentYear}-${currentMonthIndex}`;
+        }
+
+        function loadStore() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) return JSON.parse(raw);
+
+            const initial = {
+                marek: {
+                    '2026-11': {
+                        odmena: 0,
+                        presun: 35,
+                        stav: 'Rozpracováno',
+                        zaznamy: [
+                            {
+                                den: 'út 1. 12.',
+                                cinnost: 'Přenos z minulého měsíce',
+                                popis: 'Zbytek po zaokrouhlení výkazu listopad 2026 na celé půlhodiny',
+                                castka: 0
+                            }
+                        ]
+                    }
+                },
+                martin: {
+                    '2026-11': {
+                        odmena: 2640,
+                        presun: 0,
+                        stav: 'Schváleno k platbě',
+                        zaznamy: [
+                            { den: 'so 5. 12.', cinnost: 'Rozhodčí – turnaj BFC', popis: '6 odpískaných utkání, hala Moravany', castka: 2640 }
+                        ]
+                    }
+                },
+                tereza: {
+                    '2026-11': {
+                        odmena: 2880,
+                        presun: 0,
+                        stav: 'Vyplaceno',
+                        zaznamy: [
+                            { den: 'so 5. 12.', cinnost: 'Pořadatel – řízení haly', popis: 'Celodenní směna u stolku a koordinace týmů', castka: 2880 }
+                        ]
+                    }
+                }
+            };
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+        }
+
+        function saveStore(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function getCurrentSheet(store) {
+            if (!store[currentUserKey]) store[currentUserKey] = {};
+            const period = getPeriodKey();
+            if (!store[currentUserKey][period]) {
+                store[currentUserKey][period] = {
+                    odmena: 0,
+                    presun: 0,
+                    stav: 'Rozpracováno',
+                    zaznamy: []
+                };
+            }
+            return store[currentUserKey][period];
+        }
+
+        function toggleRoleView() {
+            isAdminMode = !isAdminMode;
+            document.getElementById('admin-panel').classList.toggle('hidden', !isAdminMode);
+            document.getElementById('role-label').innerText = isAdminMode ? 'Režim: Admin (připisování)' : 'Režim: Můj profil';
+            render();
+        }
+
+        function changeActiveUser() {
+            currentUserKey = document.getElementById('user-select').value;
+            render();
+        }
+
+        function changeMonth(delta) {
+            currentMonthIndex += delta;
+            if (currentMonthIndex < 0) {
+                currentMonthIndex = 11;
+                currentYear -= 1;
+            } else if (currentMonthIndex > 11) {
+                currentMonthIndex = 0;
+                currentYear += 1;
+            }
+            render();
+        }
+
+        function updateStatusOnly() {
+            const store = loadStore();
+            const sheet = getCurrentSheet(store);
+            sheet.stav = document.getElementById('rec-stav').value;
+            saveStore(store);
+            render();
+        }
+
+        function addAdminRecord(e) {
+            e.preventDefault();
+            const store = loadStore();
+            const sheet = getCurrentSheet(store);
+
+            const den = document.getElementById('rec-den').value.trim();
+            const cinnost = document.getElementById('rec-cinnost').value.trim();
+            const popis = document.getElementById('rec-popis').value.trim();
+            const castka = parseInt(document.getElementById('rec-castka').value, 10) || 0;
+            const presun = parseInt(document.getElementById('rec-presun').value, 10) || 0;
+            const stav = document.getElementById('rec-stav').value;
+
+            sheet.zaznamy.push({ den, cinnost, popis, castka });
+            sheet.odmena = (parseInt(sheet.odmena, 10) || 0) + castka;
+            sheet.presun = presun;
+            sheet.stav = stav;
+
+            saveStore(store);
+            e.target.reset();
+            document.getElementById('rec-presun').value = presun;
+            document.getElementById('rec-stav').value = stav;
+            render();
+        }
+
+        function render() {
+            const store = loadStore();
+            const sheet = getCurrentSheet(store);
+            const user = usersMeta[currentUserKey];
+
+            document.getElementById('profile-name').innerText = user.name;
+            document.getElementById('active-user-email').innerText = user.email;
+            document.getElementById('month-label').innerText = `${months[currentMonthIndex]} ${currentYear}`;
+
+            document.getElementById('odmena-castka').innerText = `${(sheet.odmena || 0).toLocaleString('cs-CZ')} Kč`;
+            document.getElementById('presun-castka').innerText = `${(sheet.presun || 0).toLocaleString('cs-CZ')} Kč`;
+            document.getElementById('stav-vykazu').innerText = sheet.stav || 'Rozpracováno';
+            document.getElementById('rec-stav').value = sheet.stav || 'Rozpracováno';
+            document.getElementById('rec-presun').value = sheet.presun || 0;
+
+            const count = sheet.zaznamy.length;
+            document.getElementById('records-count').innerText = count === 1 ? '1 záznam' : `${count} záznamy`;
+
+            const tbody = document.getElementById('records-tbody');
+            tbody.innerHTML = '';
+
+            if (count === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-gray-400">V tomto měsíci zatím nejsou žádné záznamy.</td>
+                    </tr>
+                `;
+            } else {
+                sheet.zaznamy.forEach(z => {
+                    const castkaText = z.castka ? `${z.castka.toLocaleString('cs-CZ')} Kč` : '–';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-bfcDark/50 transition">
+                            <td class="py-3 pr-3 font-medium text-gray-300 whitespace-nowrap align-top">${z.den}</td>
+                            <td class="py-3 px-3 font-bold text-gray-100 align-top">${z.cinnost}</td>
+                            <td class="py-3 px-3 text-gray-400 align-top">${z.popis}</td>
+                            <td class="py-3 pl-3 font-bold text-emerald-400 text-right whitespace-nowrap align-top">${castkaText}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        render();
+    </script>
+</body>
+</html>
