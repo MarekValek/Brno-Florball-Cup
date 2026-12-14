@@ -43,10 +43,10 @@
     </header>
 
     <!-- Hlavní obsah -->
-    <main class="max-w-4xl mx-auto px-4 py-10 flex-grow w-full">
+    <main class="max-w-4xl mx-auto px-4 py-10 flex-grow w-full space-y-8">
         
         <!-- Hlavička profilu -->
-        <div class="bg-bfcCard border border-gray-800 rounded-2xl p-6 mb-8 flex items-center space-x-5 shadow-xl">
+        <div class="bg-bfcCard border border-gray-800 rounded-2xl p-6 flex items-center space-x-5 shadow-xl">
             <!-- Profilovka -->
             <div class="w-16 h-16 rounded-2xl bg-bfcRed/10 border border-bfcRed/30 flex items-center justify-center overflow-hidden flex-shrink-0">
                 <img id="poradatel-avatar" src="" alt="Profilovka" class="w-full h-full object-cover hidden">
@@ -99,6 +99,115 @@
             </form>
         </div>
 
+        <!-- Můj výkaz -->
+        <div class="bg-bfcCard border border-gray-800 rounded-2xl p-6 shadow-xl space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-800">
+                <div class="flex items-center space-x-3">
+                    <i data-lucide="clipboard-list" class="text-bfcRed w-5 h-5"></i>
+                    <h2 class="text-lg font-bold">Můj výkaz</h2>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <button type="button" onclick="changeVykatMonth(-1)" class="w-9 h-9 rounded-xl bg-bfcDark border border-gray-800 hover:border-bfcRed flex items-center justify-center text-gray-300 hover:text-white transition cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <span id="vykaz-month-label" class="text-xs font-bold uppercase tracking-wider text-white min-w-[115px] text-center">Prosinec 2026</span>
+                    <button type="button" onclick="changeVykatMonth(1)" class="w-9 h-9 rounded-xl bg-bfcDark border border-gray-800 hover:border-bfcRed flex items-center justify-center text-gray-300 hover:text-white transition cursor-pointer">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="toggleAdminCreditBox()" class="px-3 py-2 rounded-xl bg-bfcDark border border-gray-800 hover:border-bfcRed text-xs font-bold text-gray-200 hover:text-white transition cursor-pointer">
+                        Připsat částku
+                    </button>
+                </div>
+            </div>
+
+            <!-- Odměna a Stav výkazu -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-bfcDark border border-gray-800 rounded-2xl p-4 space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Odměna</p>
+                    <p id="vykaz-odmena" class="text-2xl font-black text-emerald-400">0 Kč</p>
+                    <p class="text-xs text-gray-400 pt-1 border-t border-gray-800/80">
+                        Přesun do dalšího měsíce: <span id="vykaz-presun" class="font-bold text-gray-200">0 Kč</span>
+                    </p>
+                </div>
+
+                <div class="bg-bfcDark border border-gray-800 rounded-2xl p-4 space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Stav výkazu</p>
+                    <div class="flex items-center space-x-2 text-sm font-bold text-white pt-1">
+                        <i data-lucide="clock" class="w-4 h-4 text-bfcRed"></i>
+                        <span id="vykaz-stav">Rozpracováno</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel pro připisování částek a správu výkazu -->
+            <div id="admin-credit-box" class="hidden bg-bfcDark/90 border border-bfcRed/40 rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-bfcRed">Připsat částku / nový záznam</span>
+                    <span class="text-[11px] text-gray-400">Ukládá se automaticky</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Den</label>
+                        <input type="text" id="vykaz-input-den" placeholder="např. po 14. 12." class="w-full bg-bfcCard border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Činnost</label>
+                        <input type="text" id="vykaz-input-cinnost" placeholder="např. Pořadatel" class="w-full bg-bfcCard border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Popis</label>
+                        <input type="text" id="vykaz-input-popis" placeholder="Podrobnosti k záznamu" class="w-full bg-bfcCard border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Částka (Kč)</label>
+                        <input type="number" id="vykaz-input-castka" placeholder="např. 600" class="w-full bg-bfcCard border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Přesun do dalšího měsíce (Kč)</label>
+                        <input type="number" id="vykaz-input-presun" onchange="updateVykazMeta()" class="w-full bg-bfcCard border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-bfcRed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Stav výkazu</label>
+                        <select id="vykaz-input-stav" onchange="updateVykazMeta()" class="w-full bg-bfcCard border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-bfcRed">
+                            <option value="Rozpracováno">Rozpracováno</option>
+                            <option value="Schváleno k platbě">Schváleno k platbě</option>
+                            <option value="Vyplaceno">Vyplaceno</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="addVykazRecord()" class="w-full bg-bfcRed hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer">
+                        Připsat do výkazu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabulka záznamů -->
+            <div class="bg-bfcDark border border-gray-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Záznamy</span>
+                    <span id="vykaz-count" class="text-xs text-gray-400">0 záznamů</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-gray-800 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                <th class="py-2 pr-3">Den</th>
+                                <th class="py-2 px-3">Činnost</th>
+                                <th class="py-2 px-3">Popis</th>
+                                <th class="py-2 pl-3 text-right">Částka</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vykaz-tbody" class="divide-y divide-gray-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <!-- Footer -->
@@ -110,14 +219,20 @@
     <script src="../data/poradatele/poradatele.js"></script>
 
     <script>
+        const VYKAZ_STORAGE_KEY = 'bfc_vykazy_uzivatelu_v1';
+        const MONTHS_CS = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+
+        let poradatel = null;
+        let vykazYear = 2026;
+        let vykazMonth = 11; // Prosinec
+
         // 1. Zjistíme, jestli je pořadatel přihlášený
         const aktivniPoradatelJson = localStorage.getItem('aktivni_poradatel');
 
         if (!aktivniPoradatelJson) {
-            // Pokud není přihlášený, přesměrujeme ho na přihlášení
             window.location.href = "poradatel.html";
         } else {
-            const poradatel = JSON.parse(aktivniPoradatelJson);
+            poradatel = JSON.parse(aktivniPoradatelJson);
 
             // 2. Vyplnění údajů do elementů a formuláře
             document.getElementById('profil-title').innerText = poradatel.jmeno;
@@ -136,7 +251,135 @@
                 avatarImg.src = `../${poradatel.foto}`;
                 avatarImg.classList.remove('hidden');
                 fallbackIcon.classList.add('hidden');
+            } else if (poradatel.jmeno) {
+                fallbackIcon.innerText = poradatel.jmeno.trim().charAt(0).toUpperCase();
             }
+
+            renderVykat();
+        }
+
+        function getUserKey() {
+            return (poradatel?.email || poradatel?.jmeno || 'default_user').toLowerCase().trim();
+        }
+
+        function getPeriodKey() {
+            return `${vykazYear}-${vykazMonth}`;
+        }
+
+        function loadVykazyStore() {
+            const raw = localStorage.getItem(VYKAZ_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : {};
+        }
+
+        function saveVykazyStore(store) {
+            localStorage.setItem(VYKAZ_STORAGE_KEY, JSON.stringify(store));
+        }
+
+        function getCurrentVykatSheet(store) {
+            const userKey = getUserKey();
+            const periodKey = getPeriodKey();
+            if (!store[userKey]) store[userKey] = {};
+            if (!store[userKey][periodKey]) {
+                store[userKey][periodKey] = {
+                    odmena: 0,
+                    presun: 0,
+                    stav: 'Rozpracováno',
+                    zaznamy: []
+                };
+            }
+            return store[userKey][periodKey];
+        }
+
+        function changeVykatMonth(delta) {
+            vykazMonth += delta;
+            if (vykazMonth < 0) {
+                vykazMonth = 11;
+                vykazYear -= 1;
+            } else if (vykazMonth > 11) {
+                vykazMonth = 0;
+                vykazYear += 1;
+            }
+            renderVykat();
+        }
+
+        function toggleAdminCreditBox() {
+            document.getElementById('admin-credit-box')?.classList.toggle('hidden');
+        }
+
+        function updateVykazMeta() {
+            const store = loadVykazyStore();
+            const sheet = getCurrentVykatSheet(store);
+            sheet.presun = parseInt(document.getElementById('vykaz-input-presun').value, 10) || 0;
+            sheet.stav = document.getElementById('vykaz-input-stav').value;
+            saveVykazyStore(store);
+            renderVykat();
+        }
+
+        function addVykazRecord() {
+            const den = document.getElementById('vykaz-input-den').value.trim();
+            const cinnost = document.getElementById('vykaz-input-cinnost').value.trim();
+            const popis = document.getElementById('vykaz-input-popis').value.trim();
+            const castka = parseInt(document.getElementById('vykaz-input-castka').value, 10) || 0;
+
+            if (!den || !cinnost || !popis) return;
+
+            const store = loadVykazyStore();
+            const sheet = getCurrentVykatSheet(store);
+
+            sheet.zaznamy.push({ den, cinnost, popis, castka });
+            sheet.odmena = (parseInt(sheet.odmena, 10) || 0) + castka;
+            sheet.presun = parseInt(document.getElementById('vykaz-input-presun').value, 10) || 0;
+            sheet.stav = document.getElementById('vykaz-input-stav').value;
+
+            saveVykazyStore(store);
+
+            document.getElementById('vykaz-input-den').value = '';
+            document.getElementById('vykaz-input-cinnost').value = '';
+            document.getElementById('vykaz-input-popis').value = '';
+            document.getElementById('vykaz-input-castka').value = '';
+
+            renderVykat();
+        }
+
+        function renderVykat() {
+            const store = loadVykazyStore();
+            const sheet = getCurrentVykatSheet(store);
+
+            document.getElementById('vykaz-month-label').innerText = `${MONTHS_CS[vykazMonth]} ${vykazYear}`;
+            document.getElementById('vykaz-odmena').innerText = `${(sheet.odmena || 0).toLocaleString('cs-CZ')} Kč`;
+            document.getElementById('vykaz-presun').innerText = `${(sheet.presun || 0).toLocaleString('cs-CZ')} Kč`;
+            document.getElementById('vykaz-stav').innerText = sheet.stav || 'Rozpracováno';
+
+            document.getElementById('vykaz-input-presun').value = sheet.presun || 0;
+            document.getElementById('vykaz-input-stav').value = sheet.stav || 'Rozpracováno';
+
+            const count = sheet.zaznamy.length;
+            document.getElementById('vykaz-count').innerText = count === 1 ? '1 záznam' : `${count} záznamy`;
+
+            const tbody = document.getElementById('vykaz-tbody');
+            tbody.innerHTML = '';
+
+            if (count === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-5 text-center text-gray-400">Zatím žádné záznamy v tomto měsíci.</td>
+                    </tr>
+                `;
+            } else {
+                sheet.zaznamy.forEach(item => {
+                    const castkaFormatted = item.castka ? `${item.castka.toLocaleString('cs-CZ')} Kč` : '–';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-bfcCard/50 transition">
+                            <td class="py-3 pr-3 text-gray-300 whitespace-nowrap align-top">${item.den}</td>
+                            <td class="py-3 px-3 font-bold text-white align-top">${item.cinnost}</td>
+                            <td class="py-3 px-3 text-gray-400 align-top">${item.popis}</td>
+                            <td class="py-3 pl-3 font-bold text-emerald-400 text-right whitespace-nowrap align-top">${castkaFormatted}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            lucide.createIcons();
         }
 
         // Ukázková funkce pro uložení změn (uloží do lokální session)
